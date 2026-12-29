@@ -8,8 +8,8 @@
     {
       "name": "hindsight",
       "source": "./",
-      "description": "Memory for Claude Code: search past sessions by meaning, turn corrections into durable rules."
+      "description": "Local cross-agent session memory and search (Antigravity, OpenCode, Codex, Pi, Claude Code), with optional Claude Code hooks."
     }
   ],
-  "description": "Hindsight: memory for Claude Code. Search every past session, turn your corrections into rules."
+  "description": "Hindsight: local cross-agent session memory and search (CLI + SKILL.md, optional Claude Code plugin)."
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Search what you already said, did and wrote: past Claude Code sessions, project memories, rules, docs.
+"""Search what you already said, did and wrote: past agent sessions, memories, rules, notes and docs.
 
   recall.py "how did we set up the staging deploy"      search (refreshes the index first)
   recall.py "..." -k 15 --project api --before 2026-09-01 --type msg,memory
@@ -22,7 +22,7 @@ import argparse, collections, fcntl, glob, hashlib, json, math, os, re, subproce
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from paths import CLAUDE, CORPUS, DATA, HOME, private_dir, project_dirs  # noqa: E402
+from paths import AGENT, CLAUDE, CORPUS, DATA, HOME, private_dir, project_dirs  # noqa: E402
 from signals import redact  # noqa: E402
 import readers  # noqa: E402
 
@@ -91,24 +91,30 @@ def docs():
                    "date": (s["first"] if isinstance(s.get("first"), str) else "")[:10], "project": proj, "title": title,
                    "text": redact(f"title: {name} | text: {body}")}
     seen = set()
+    mem_files = []
+    if os.path.isdir(os.path.join(AGENT, "memory")):
+        mem_files += [(f, "~/.agent") for f in sorted(glob.glob(os.path.join(AGENT, "memory", "*.md")))]
     for root in project_dirs() if "claude" in readers.enabled() else []:
         for f in sorted(glob.glob(os.path.join(root, "*", "memory", "*.md"))):
-            if os.path.basename(f) == "MEMORY.md":    # an index of links, the content is in the files
-                continue
-            try:
-                txt = open(f, encoding="utf-8", errors="replace").read()
-            except Exception:
-                continue
-            h = hashlib.sha1(txt.encode()).hexdigest()
-            if h in seen:
-                continue
-            seen.add(h)
             proj = os.path.basename(os.path.dirname(os.path.dirname(f))).replace(HOME.replace("/", "-"), "~")
-            m = re.search(r"^name:\s*(.+)$", txt, re.M)
-            name = m.group(1).strip() if m else os.path.basename(f)[:-3]
-            yield {"id": "mem:" + f.replace(HOME, "~"), "kind": "memory", "machine": "", "sid": "", "i": -1,
-                   "date": "", "project": proj, "title": name,
-                   "text": redact(f"title: memory {name} ({proj}) | text: {txt}")[:MAX_CHARS]}
+            mem_files.append((f, proj))
+    for f, proj in mem_files:
+        if os.path.basename(f) == "MEMORY.md":    # an index of links, the content is in the files
+            continue
+        try:
+            with open(f, encoding="utf-8", errors="replace") as fh:
+                txt = fh.read()
+        except Exception:
+            continue
+        h = hashlib.sha1(txt.encode()).hexdigest()
+        if h in seen:
+            continue
+        seen.add(h)
+        m = re.search(r"^name:\s*(.+)$", txt, re.M)
+        name = m.group(1).strip() if m else os.path.basename(f)[:-3]
+        yield {"id": "mem:" + f.replace(HOME, "~"), "kind": "memory", "machine": "", "sid": "", "i": -1,
+               "date": "", "project": proj, "title": name,
+               "text": redact(f"title: memory {name} ({proj}) | text: {txt}")[:MAX_CHARS]}
     yield from md_docs()
 
 
@@ -130,7 +136,10 @@ def sections(path, size=2500):
 
 
 def doc_files():
-    files = [(os.path.join(CLAUDE, "CLAUDE.md"), "rule")]
+    files = [(os.path.join(AGENT, "AGENTS.md"), "rule")]
+    files += [(f, "rule") for f in sorted(glob.glob(os.path.join(AGENT, "rules", "*.md")))]
+    files += [(f, "rule") for f in sorted(glob.glob(os.path.join(AGENT, "skills", "*", "SKILL.md")))]
+    files += [(os.path.join(CLAUDE, "CLAUDE.md"), "rule")]
     files += [(f, "rule") for f in sorted(glob.glob(os.path.join(CLAUDE, "skills", "*", "SKILL.md")))]
     for base in [d for d in os.environ.get("HINDSIGHT_DOC_DIRS", "").split(":") if d]:
         base = os.path.expanduser(base)
@@ -155,9 +164,18 @@ def doc_files():
 
 
 def md_docs():
+    seen = set()
     for f, kind in doc_files():
         if not os.path.isfile(f):
             continue
+        try:
+            with open(f, "rb") as fh:
+                digest = hashlib.sha1(fh.read()).hexdigest()
+        except OSError:
+            continue
+        if (kind, digest) in seen:
+            continue
+        seen.add((kind, digest))
         rel = f.replace(HOME, "~")
         for line, head, body in sections(f):
             yield {"id": f"{kind}:{rel}:{line}", "kind": kind, "machine": "", "sid": "", "i": -1, "date": "",

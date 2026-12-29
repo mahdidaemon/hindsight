@@ -26,8 +26,8 @@ MINE = {
     "policy": "print your policy.md", "scrub": "redact the corpus again",
 }
 TEMPLATE = """# hindsight configuration. Every key is optional; a HINDSIGHT_* variable wins over it.
-# sources = ["claude"]                 # any of: claude, codex, opencode, pi
-# languages = ["en"]                   # correction patterns
+# sources = ["claude"]                 # any of: agy, claude, codex, opencode, pi
+# languages = ["en"]                   # optional correction patterns
 # doc_dirs = ["~/projects"]            # their README, CLAUDE.md, AGENTS.md and docs are searched
 # note_dirs = []
 # note_skip = ""
@@ -78,6 +78,8 @@ def checks():
         if name == "claude":
             from paths import CLAUDE
             store = os.path.join(CLAUDE, "projects")
+        elif name == "agy":
+            store = os.path.join(readers.agy.home(), "brain")
         elif name == "opencode":
             store = readers.opencode.database()
         else:

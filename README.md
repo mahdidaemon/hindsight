@@ -2,114 +2,111 @@
 
 # hindsight
 
-**Local session memory and self-improving rules for coding agents. Search past sessions and stop repeating corrections.**
+**Local, zero-dependency cross-session search for coding agents. Query past sessions, memories, notes and docs on demand across Antigravity (`agy`), OpenCode, Codex, Pi and Claude Code.**
 
 [![CI](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml/badge.svg)](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3a9bff)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-30d158)
-![Agents](https://img.shields.io/badge/agents-OpenCode%20%C2%B7%20Codex%20%C2%B7%20Pi%20%C2%B7%20Claude%20Code-7c5cff)
+![Agents](https://img.shields.io/badge/agents-Antigravity%20%C2%B7%20OpenCode%20%C2%B7%20Codex%20%C2%B7%20Pi%20%C2%B7%20Claude%20Code-7c5cff)
 
 <p>
-  <a href="#install">Quick Start</a> ·
-  <a href="#use">Usage</a> ·
-  <a href="#other-harnesses-and-the-command-line">Multi-Harness CLI</a>
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#supported-agents">Supported Agents</a> ·
+  <a href="#optional-claude-code-plugin-hooks--learning-loop">Optional Plugin</a>
 </p>
 
 </div>
 
 ---
 
-**Your coding agent starts every session blank. Hindsight lets it recall what you already decided, built, or corrected.**
+**A fresh agent session has no idea what you decided three weeks ago in another tool or on another machine. Hindsight indexes your local transcripts, memories and notes so any agent can search them on demand.**
 
-Works from the command line and via open `SKILL.md` across **OpenCode, Codex, Pi, and Claude Code** (with optional automatic hooks and `/hindsight:learn` plugin support).
+Works out of the box as a standalone CLI + open `SKILL.md` across **Antigravity (`agy`), OpenCode, Codex, Pi, and Claude Code** (plus optional Claude Code hooks and `/hindsight:learn`).
 
-- **Cross-session recall:** search past transcripts, memories, and notes by keyword or optional local embeddings.
-- **Turn repeated corrections into rules:** mine your correction history, propose concrete rules/hooks/skills, and measure 3 weeks later whether those corrections actually dropped.
-- **Keep skills fresh:** compare your installed skills against upstream changelogs and repos before they go stale.
+- **Pull-first cross-session recall (recommended):** search past transcripts, `~/.agent/` and `~/.claude/` memories, rules and notes by keyword (BM25) or optional local embeddings. Zero per-turn latency, zero prompt bloat.
+- **Multi-agent native readers:** reads each harness's native store directly (`agy` JSONL + SQLite summaries, `opencode` SQLite read-only, `codex` / `pi` / `claude` JSONL). Secrets are redacted before writing the corpus.
+- **Optional Claude Code plugin (opt-in):** automatic prompt/research hooks, correction mining (`/hindsight:learn`) and skill freshness checks (`/hindsight:refresh`) remain available if you explicitly want them.
+
+### Why pull-first (CLI / `SKILL.md`) over always-on hooks
+
+Always-on prompt-injection hooks and automated rule-writing loops age poorly as frontier models improve:
+
+- Automatic prompt hooks add latency on every turn and inject noisy context when similarity margins are tight.
+- Unpruned rule-mining loops act as a one-way ratchet: every one-off fix becomes a permanent instruction that stays in context long after newer models stop making that mistake.
+
+Running `hindsight` in **pull mode** (CLI + `agent-skill/hindsight/SKILL.md`, with an optional daily cron for `hindsight pull && hindsight recall --index`) keeps context clean: the agent writes a targeted search query only when a task actually references prior work.
 
 ## Install
 
-```
-/plugin marketplace add emoubarak/hindsight
-/plugin install hindsight@hindsight
-```
+Clone the repo and link `./hindsight` into your `PATH`:
 
-Then restart Claude Code. The first search distills your existing transcripts (a few seconds for hundreds of
-sessions) and indexes them.
-
-To try it, ask about something from an earlier session: "do you remember how we deploy to staging?"
-
-```text
-> do you remember how we deploy the api to staging?
-
-  UserPromptSubmit hook · hindsight
-  1. 2026-09-01 ~/work/api · Staging deploy
-     User: how do we deploy the api to staging?
-     Claude: Run `make deploy ENV=staging`.
-
-● Yes, from the session of September 1st:
-  make deploy ENV=staging
+```bash
+git clone https://github.com/mahdidaemon/hindsight.git
+ln -s "$PWD/hindsight/hindsight" ~/.local/bin/hindsight
+hindsight install
 ```
 
-No server, no account, no required dependency: Python 3.9+ on macOS or Linux, and your own transcripts. Meaning-based search is
-optional and works with any OpenAI-compatible embeddings endpoint, including a local one.
+Edit `~/.config/hindsight/config.toml` to enable the harnesses you use:
+
+```toml
+sources = ["agy", "opencode", "pi", "claude"]
+doc_dirs = ["~/repos"]
+note_dirs = ["~/Documents/notes"]
+```
+
+To let any agent (`agy`, OpenCode, Pi, Codex, Claude Code) call it on demand, point your skills directory at [agent-skill/hindsight](agent-skill/hindsight/SKILL.md).
 
 ## Use
 
-| You do | What happens |
-|---|---|
-| Say "do you remember how we set up X?" | A hook searches your past sessions and memories and adds the top 3 hits to Claude's context. |
-| Write a message close to something you saved (a project memory, a note, a README) | The same hook embeds your message and, only when a saved note is clearly close (similarity above a threshold and shared words), adds the one or two closest to Claude's context. Needs the embeddings endpoint; `HINDSIGHT_IMPLICIT=0` turns it off. |
-| Let Claude search the web or brief a research subagent | A `PreToolUse` hook on WebSearch, Firecrawl search and agent, and Agent embeds the query and, when a saved study, memory or doc is clearly close, shows it to Claude before the search runs (for Agent, studies and memories only: a coding brief always resembles its repo's README). Each file at most once per session; `HINDSIGHT_RESEARCH=0` turns it off, `HINDSIGHT_RESEARCH_THRESHOLD` sets the threshold. |
-| Ask Claude to use the `recall` skill, or Claude decides to | Claude writes its own query (subject, project, exact words), filters by type, project or date, and opens the right session. |
-| Correct Claude ("I told you not to...", "that's wrong") | A hook logs it (secrets redacted) and reminds Claude to save a `feedback` memory if it is a habit and not a one-off. |
-| Run `/hindsight:learn` | Claude reads the digest of your corrections, checks which ones were already rules, and proposes each new rule with its destination (hook, skill, `CLAUDE.md`, memory). By default nothing is written before you say yes. |
-| Run `/hindsight:learn` again three weeks later | Each rule it wrote was registered with the kind of correction it should reduce and the count of the 4 weeks before. Those bets are settled first: per 1000 messages, did the corrections of that kind fall? A rule with no effect is proposed for removal or rewording, never removed on its own. |
-| Run `/hindsight:refresh` | The skills you used since their last check are compared with what came out since: one sub-agent per skill reads changelogs and docs first, then Reddit and X; copied skills are compared with their source repository. Each finding comes with its official link and the edit; by default nothing is written before you say yes. |
-| Start a session after a while | One line tells you if corrections are waiting for a digest. |
-
-Run the search yourself, too. The scripts live in the plugin cache (`~/.claude/plugins/cache/hindsight/hindsight/<version>/scripts/`,
-or `scripts/` in a clone); they all read and write the same data directory:
+Verify your stores and search past sessions, memories, rules and notes on demand:
 
 ```bash
-H=$(ls -d ~/.claude/plugins/cache/hindsight/hindsight/*/scripts | sort -V | tail -1)
-python3 $H/recall.py "staging deploy password" --type msg,memory
-python3 $H/recall.py "how did we handle rate limits" --project api --before 2026-09-01
-python3 $H/recall.py --session 3f2a9c1e      # one session in full
-python3 $H/mine.py stats                     # share of your messages that correct Claude, per week
-python3 $H/predictions.py review             # settle the rules written 3+ weeks ago: did their corrections drop?
-python3 $H/predictions.py count --pattern "footer" --days 28   # try a pattern before registering a rule with `add`
-python3 $H/freshness.py init                 # cards file: what to watch in each skill, and where
-python3 $H/freshness.py due                  # skills used since their last check, whose interval has passed
-python3 $H/freshness.py upstream             # copied skills whose source moved (needs the GitHub CLI, `gh`)
+hindsight doctor
+hindsight recall "how did we set up the staging deploy"
+hindsight recall "staging deploy password" --type msg,memory
+hindsight recall "how did we handle rate limits" --project api --before 2026-09-01
+hindsight recall --session 3f2a9c1e          # print one distilled session in full
+hindsight recall --index                     # refresh the local index only
+hindsight pull                               # rsync sessions/memories from peers in ~/.config/hindsight/peers
+hindsight mine                               # distill new transcripts into the corpus
+hindsight stats                              # share of your messages that correct agents, per week
 ```
 
-## Other harnesses and the command line
-
-`./hindsight` runs the same scripts from any shell (`ln -s "$PWD/hindsight" ~/.local/bin/`), and
-[agent-skill/hindsight](agent-skill/hindsight/SKILL.md) tells any agent how to use it. It reads the sessions of the
-harnesses you list, Claude Code alone by default:
-
-```toml
-# ~/.config/hindsight/config.toml   (hindsight install writes a commented one)
-sources = ["claude", "codex", "opencode", "pi"]
-```
+## Supported Agents
 
 | Source | Read from | Checked against |
 |---|---|---|
+| `agy` | `~/.gemini/antigravity-cli/brain/*/.system_generated/logs/transcript.jsonl` (+ `conversation_summaries.db` read-only) | agy 1.6.5; subagent and non-top-level runs are left out |
 | `claude` | `~/.claude/projects/*/*.jsonl` | current |
 | `codex` | `~/.codex/sessions/**/*.jsonl` | codex-cli 0.173.0; `codex exec` runs are left out |
 | `opencode` | `~/.local/share/opencode/opencode.db`, read-only | opencode 2.6.7; subagent sessions are left out |
 | `pi` | `~/.pi/agent/sessions/*/*.jsonl` | pi 1.10 |
 
-The hooks, `/hindsight:learn` and `/hindsight:refresh` belong to the Claude Code plugin. Non-interactive runs of pi and
-opencode cannot be told apart from yours and are read.
+Memories and rules under `~/.agent/` (`AGENTS.md`, `rules/*.md`, `skills/*/SKILL.md`, `memory/*.md`) and `~/.claude/` are indexed automatically and deduplicated by content hash.
 
 ## Works with
 
-Nothing required. Works with an OpenAI-compatible embeddings endpoint if you name one; without it, search uses keywords.
-`freshness upstream` works with the `gh` command if present.
+No server, no account, no required dependency: Python 3.9+ on macOS or Linux, and your own transcripts. Works with any OpenAI-compatible embeddings endpoint if you set one (without it, search uses BM25 keywords), with `ssh`/`rsync` peers if listed in `peers`, and with `gh` for optional skill upstream checks.
+
+## Optional Claude Code Plugin (Hooks & Learning Loop)
+
+If you use Claude Code and explicitly want automatic hooks or `/hindsight:learn` / `/hindsight:refresh`, install the plugin:
+
+```text
+/plugin marketplace add mahdidaemon/hindsight
+/plugin install hindsight@hindsight
+```
+
+Note the trade-off before turning on `/hindsight:learn`: treat proposed rules conservatively and prune old rules regularly, or instruction files will accumulate stale workarounds. Nothing is written before you approve unless you configure an unattended policy.
+
+| Optional plugin feature | What it does |
+|---|---|
+| `recall_hook.py` (`UserPromptSubmit`) | Searches on phrases like "do you remember" and optionally embeds every prompt (`HINDSIGHT_IMPLICIT=0` disables implicit injection). |
+| `research_hook.py` (`PreToolUse`) | Embeds web-search / research-subagent queries to flag existing local notes (`HINDSIGHT_RESEARCH=0` disables it). |
+| `learn_signal.py` + `/hindsight:learn` | Logs regex-detected corrections and drafts rule proposals; tracks rule outcomes in `predictions.jsonl` (`hindsight predictions review`). |
+| `/hindsight:refresh` | Compares recently used skills against upstream changelogs and repos (`hindsight freshness due` / `upstream`). |
 
 ## How it works
 
@@ -169,7 +166,9 @@ says so; documents without a vector are retried on the next search. Changing the
 
 | Variable | Default | What it does |
 |---|---|---|
-| `HINDSIGHT_EMBED_URL`, `HINDSIGHT_EMBED_MODEL`, `HINDSIGHT_EMBED_KEY` | unset | Embeddings endpoint (see above). |
+| `HINDSIGHT_AGY_DIR` | `~/.gemini/antigravity-cli` | Antigravity CLI store directory (`brain/*/transcript.jsonl` + `conversation_summaries.db`). |
+| `AGENT_CONFIG_DIR` | `~/.agent` | Agnostic harness directory (`AGENTS.md`, `rules/*.md`, `skills/*/SKILL.md`, `memory/*.md`). |
+| `HINDSIGHT_EMBED_URL`, `HINDSIGHT_EMBED_MODEL`, `HINDSIGHT_EMBED_KEY` | unset | Embeddings endpoint (see above). | |
 | `HINDSIGHT_LANGS` | `en` | Languages of the correction and recall patterns: `en`, `fr`, or `en,fr`. Patterns live in `scripts/signals.py`; adding a language is one dict entry. |
 | `HINDSIGHT_DOC_DIRS` | unset | Colon-separated directories whose `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/**/*.md` are indexed too (up to 4 levels deep; `SKILL.md` files included). |
 | `HINDSIGHT_NOTE_DIRS` | unset | Colon-separated directories whose every `.md` file is indexed (type `note`: research notes, a wiki; hidden directories are skipped). |
@@ -191,7 +190,7 @@ says so; documents without a vector are retried on the next search. Changing the
 
 - Owns the corpus and index of your past sessions, the correction log, the rule predictions and the skill freshness cards.
 - Does not replace Claude Code's memory, and by default `/hindsight:learn` and `/hindsight:refresh` write nothing before you say yes.
-- The hooks and `/hindsight:*` skills are for Claude Code; search and mining also read Codex, opencode and pi.
+- The hooks and `/hindsight:*` skills are optional and specific to Claude Code; the CLI and open `SKILL.md` read Antigravity (`agy`), Claude Code, Codex, opencode and pi.
 - Works with an embeddings endpoint if set. Without it, search is keywords only and implicit recall is off.
 - Works with `gh` if present (copied skills). Without it, that comparison does not run.
 - Works with other machines over `ssh` and `rsync` if listed in `peers`. Without them, search covers this machine.

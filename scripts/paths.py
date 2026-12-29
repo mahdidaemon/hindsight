@@ -10,6 +10,7 @@ os.umask(0o077)
 settings.load()     # config.toml fills the HINDSIGHT_* variables that are not set
 
 HOME = os.path.expanduser("~")
+AGENT = os.environ.get("AGENT_CONFIG_DIR") or os.path.join(HOME, ".agent")
 CLAUDE = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(HOME, ".claude")
 DATA = os.environ.get("HINDSIGHT_DATA") or os.path.join(HOME, ".local/share/hindsight")
 CORPUS = os.path.join(DATA, "corpus")

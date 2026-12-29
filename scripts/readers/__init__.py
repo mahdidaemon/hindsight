@@ -10,10 +10,10 @@ import os
 from dataclasses import dataclass
 from typing import Callable
 
-from . import claude, codex, opencode, pi
+from . import agy, claude, codex, opencode, pi
 
-READERS = {"claude": claude, "codex": codex, "opencode": opencode, "pi": pi}
-LABELS = {"codex": "Codex", "opencode": "opencode", "pi": "pi"}
+READERS = {"agy": agy, "claude": claude, "codex": codex, "opencode": opencode, "pi": pi}
+LABELS = {"agy": "Antigravity", "codex": "Codex", "opencode": "opencode", "pi": "pi"}
 
 
 @dataclass

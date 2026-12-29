@@ -55,7 +55,7 @@ class Session:
 
     def tool(self, name, command=""):
         name = name or "?"
-        if name.lower() == "bash" or name in ("shell", "exec"):
+        if name.lower() == "bash" or name in ("shell", "exec", "run_command"):
             word = str(command).split()
             name += ":" + (word[0] if word and re.fullmatch(r"[\w./-]{1,30}", word[0]) else "...")
         self.tools[name] += 1

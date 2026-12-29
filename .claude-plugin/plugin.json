@@ -1,7 +1,7 @@
 {
   "name": "hindsight",
-  "version": "0.7.0",
-  "description": "Memory for Claude Code: search every past session by meaning, turn your corrections into durable rules, and keep your skills up to date.",
+  "version": "0.8.0",
+  "description": "Local cross-agent session memory and search (Antigravity, OpenCode, Codex, Pi, Claude Code), with optional Claude Code hooks and learning commands.",
   "author": {"name": "El Mahdi Moubarak", "url": "https://github.com/mahdidaemon"},
   "homepage": "https://github.com/mahdidaemon/hindsight",
   "repository": "https://github.com/mahdidaemon/hindsight",

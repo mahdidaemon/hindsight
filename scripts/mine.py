@@ -287,7 +287,14 @@ def cmd_pull():
             subprocess.run(["rsync", "-a", "--timeout=20", "-e", ssh,
                             f"{host}:.local/share/hindsight/signals.jsonl", dst + "signals.jsonl"],
                            capture_output=True, text=True)
-            # Antigravity CLI transcripts (agy-bridge writes Claude-format jsonl under ~/.local/share/agy/projects)
+            # Antigravity CLI transcripts: native brain/*/.system_generated/logs/transcript.jsonl + summaries DB
+            subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh,
+                            "--include=conversation_summaries.db", "--include=brain/", "--include=brain/*/",
+                            "--include=brain/*/.system_generated/", "--include=brain/*/.system_generated/logs/",
+                            "--include=brain/*/.system_generated/logs/transcript.jsonl", "--exclude=*",
+                            "--prune-empty-dirs", f"{host}:.gemini/antigravity-cli/", dst + "antigravity-cli/"],
+                           capture_output=True, text=True)
+            # Legacy agy-bridge transcripts (Claude-format jsonl under ~/.local/share/agy/projects)
             subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh, "--include=*/",
                             "--include=*/*.jsonl", "--exclude=*", "--prune-empty-dirs",
                             f"{host}:.local/share/agy/projects/", dst + "agy-projects/"],
