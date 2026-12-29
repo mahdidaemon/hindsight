@@ -139,8 +139,10 @@ def doc_files():
     files = [(os.path.join(AGENT, "AGENTS.md"), "rule")]
     files += [(f, "rule") for f in sorted(glob.glob(os.path.join(AGENT, "rules", "*.md")))]
     files += [(f, "rule") for f in sorted(glob.glob(os.path.join(AGENT, "skills", "*", "SKILL.md")))]
-    files += [(os.path.join(CLAUDE, "CLAUDE.md"), "rule")]
-    files += [(f, "rule") for f in sorted(glob.glob(os.path.join(CLAUDE, "skills", "*", "SKILL.md")))]
+    files += [(f, "rule") for f in sorted(glob.glob(os.path.join(AGENT, "skills-manual", "*", "SKILL.md")))]
+    if "claude" in readers.enabled():
+        files += [(os.path.join(CLAUDE, "CLAUDE.md"), "rule")]
+        files += [(f, "rule") for f in sorted(glob.glob(os.path.join(CLAUDE, "skills", "*", "SKILL.md")))]
     for base in [d for d in os.environ.get("HINDSIGHT_DOC_DIRS", "").split(":") if d]:
         base = os.path.expanduser(base)
         for dirpath, dirs, names in os.walk(base):

@@ -280,26 +280,27 @@ def cmd_pull():
     for name, host in peers():
         dst = os.path.join(PEERS, name) + "/"
         private_dir(dst)
-        r = subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh, "--include=*/",
-                            "--include=projects/*/*.jsonl", "--include=projects/*/memory/**", "--exclude=*",
-                            "--prune-empty-dirs", f"{host}:.claude/", dst], capture_output=True, text=True)
-        if r.returncode == 0:   # the other machine's live correction signals feed section 3 of the digest
+        r_claude = subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh, "--include=*/",
+                                   "--include=projects/*/*.jsonl", "--include=projects/*/memory/**", "--exclude=*",
+                                   "--prune-empty-dirs", f"{host}:.claude/", dst], capture_output=True, text=True)
+        # Antigravity CLI transcripts (independent of ~/.claude; copies WAL sidecars so SQLite reads latest commits)
+        r_agy = subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh,
+                                "--include=conversation_summaries.db*", "--include=brain/", "--include=brain/*/",
+                                "--include=brain/*/.system_generated/", "--include=brain/*/.system_generated/logs/",
+                                "--include=brain/*/.system_generated/logs/transcript.jsonl", "--exclude=*",
+                                "--prune-empty-dirs", f"{host}:.gemini/antigravity-cli/", dst + "antigravity-cli/"],
+                               capture_output=True, text=True)
+        ok = r_claude.returncode == 0 or r_agy.returncode == 0
+        if ok:
             subprocess.run(["rsync", "-a", "--timeout=20", "-e", ssh,
                             f"{host}:.local/share/hindsight/signals.jsonl", dst + "signals.jsonl"],
                            capture_output=True, text=True)
-            # Antigravity CLI transcripts: native brain/*/.system_generated/logs/transcript.jsonl + summaries DB
-            subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh,
-                            "--include=conversation_summaries.db", "--include=brain/", "--include=brain/*/",
-                            "--include=brain/*/.system_generated/", "--include=brain/*/.system_generated/logs/",
-                            "--include=brain/*/.system_generated/logs/transcript.jsonl", "--exclude=*",
-                            "--prune-empty-dirs", f"{host}:.gemini/antigravity-cli/", dst + "antigravity-cli/"],
-                           capture_output=True, text=True)
-            # Legacy agy-bridge transcripts (Claude-format jsonl under ~/.local/share/agy/projects)
             subprocess.run(["rsync", "-a", "--delete", "--timeout=20", "-e", ssh, "--include=*/",
                             "--include=*/*.jsonl", "--exclude=*", "--prune-empty-dirs",
                             f"{host}:.local/share/agy/projects/", dst + "agy-projects/"],
                            capture_output=True, text=True)
-        print(f"{name}: {'ok' if r.returncode == 0 else 'unreachable (' + r.stderr.strip()[:80] + ')'}")
+        err = (r_claude.stderr or r_agy.stderr).strip()[:80]
+        print(f"{name}: {'ok' if ok else 'unreachable (' + err + ')'}")
 
 
 def scrub_corpus():

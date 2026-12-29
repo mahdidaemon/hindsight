@@ -9,9 +9,10 @@ KEYS = {
     "sources": "HINDSIGHT_SOURCES", "data_dir": "HINDSIGHT_DATA", "languages": "HINDSIGHT_LANGS",
     "doc_dirs": "HINDSIGHT_DOC_DIRS", "note_dirs": "HINDSIGHT_NOTE_DIRS", "note_skip": "HINDSIGHT_NOTE_SKIP",
     "extra_project_dirs": "HINDSIGHT_EXTRA_PROJECT_DIRS", "embed_url": "HINDSIGHT_EMBED_URL",
-    "embed_model": "HINDSIGHT_EMBED_MODEL",
+    "embed_model": "HINDSIGHT_EMBED_MODEL", "agy_dir": "HINDSIGHT_AGY_DIR", "agent_dir": "AGENT_CONFIG_DIR",
 }
 PATH_LISTS = {"doc_dirs", "note_dirs", "extra_project_dirs"}
+PATH_SINGLE = {"data_dir", "agy_dir", "agent_dir"}
 
 
 def folder():
@@ -54,7 +55,7 @@ def load():
                     value = ":".join(os.path.expanduser(str(v)) for v in value)
                 else:
                     value = ",".join(map(str, value))
-            if key == "data_dir":
+            if key in PATH_SINGLE:
                 value = os.path.expanduser(str(value))
             os.environ.setdefault(KEYS[key], str(value))
     except ValueError:

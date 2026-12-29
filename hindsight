@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hindsight: search what you told your agents, and keep the corrections. One command over scripts/.
+"""hindsight: local cross-agent session memory and search (Antigravity, OpenCode, Codex, Pi, Claude Code).
 
 Config: ~/.config/hindsight/config.toml, HINDSIGHT_HOME moves the folder, HINDSIGHT_CONFIG names the file (or, when it
 does not end in .toml, the folder). The corpus is in ~/.local/share/hindsight (HINDSIGHT_DATA).
@@ -46,7 +46,7 @@ def install(enable):
         print(f"config written: {path}")
     except FileExistsError:
         print(f"config kept: {path}")
-    print("Nothing to schedule. Claude Code runs the hooks once the plugin is installed (see README).")
+    print("Edit config.toml to pick your harnesses (`sources`), then run `hindsight doctor` and `hindsight recall`.")
     return 0
 
 

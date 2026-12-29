@@ -174,6 +174,28 @@ class Readers(unittest.TestCase):
         self.assertNotIn("2. ", hit_rule)
         self.assertNotIn("CLAUDE.md", hit_rule)
 
+    @unittest.skipIf(sys.version_info < (3, 11), "config.toml needs tomllib")
+    def test_agy_dir_from_config_toml_and_claude_rules_skipped_when_disabled(self):
+        custom = os.path.join(self.home, "custom-agy")
+        os.makedirs(custom, exist_ok=True)
+        lines(os.path.join(custom, "brain/c1/.system_generated/logs/transcript.jsonl"), [
+            {"type": "USER_INPUT", "source": "USER_EXPLICIT", "created_at": T.format(1), "content": "fix capybara worker"},
+            {"type": "PLANNER_RESPONSE", "source": "MODEL", "created_at": T.format(2), "content": "capybara worker fixed"},
+        ])
+        os.makedirs(os.path.join(self.home, ".claude"), exist_ok=True)
+        with open(os.path.join(self.home, ".claude", "CLAUDE.md"), "w") as f:
+            f.write("# SecretRule\nUse platypus only when claude enabled.\n")
+        cfg = os.path.join(self.home, "cfg")
+        os.makedirs(cfg, exist_ok=True)
+        with open(os.path.join(cfg, "config.toml"), "w") as f:
+            f.write('sources = ["agy"]\nagy_dir = "~/custom-agy"\n')
+        out = self.run_py("mine.py", "mine", HINDSIGHT_HOME=cfg)
+        self.assertIn("1 session(s)", out)
+        hit = self.run_py("recall.py", "capybara worker", HINDSIGHT_HOME=cfg)
+        self.assertIn("Antigravity: capybara worker fixed", hit)
+        no_claude = self.run_py("recall.py", "platypus", "--type", "rule", HINDSIGHT_HOME=cfg)
+        self.assertNotIn("CLAUDE.md", no_claude)
+
     def test_the_id_recall_prints_opens_that_session(self):
         pi_store(self.home)
         opencode_store(self.home)

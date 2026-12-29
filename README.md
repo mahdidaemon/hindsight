@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/banner.svg" alt="hindsight: Cross-agent session search" width="520" />
+
 # hindsight
 
 **Local, zero-dependency cross-session search for coding agents. Query past sessions, memories, notes and docs on demand across Antigravity (`agy`), OpenCode, Codex, Pi and Claude Code.**
@@ -168,7 +170,7 @@ says so; documents without a vector are retried on the next search. Changing the
 |---|---|---|
 | `HINDSIGHT_AGY_DIR` | `~/.gemini/antigravity-cli` | Antigravity CLI store directory (`brain/*/transcript.jsonl` + `conversation_summaries.db`). |
 | `AGENT_CONFIG_DIR` | `~/.agent` | Agnostic harness directory (`AGENTS.md`, `rules/*.md`, `skills/*/SKILL.md`, `memory/*.md`). |
-| `HINDSIGHT_EMBED_URL`, `HINDSIGHT_EMBED_MODEL`, `HINDSIGHT_EMBED_KEY` | unset | Embeddings endpoint (see above). | |
+| `HINDSIGHT_EMBED_URL`, `HINDSIGHT_EMBED_MODEL`, `HINDSIGHT_EMBED_KEY` | unset | Embeddings endpoint (see above). |
 | `HINDSIGHT_LANGS` | `en` | Languages of the correction and recall patterns: `en`, `fr`, or `en,fr`. Patterns live in `scripts/signals.py`; adding a language is one dict entry. |
 | `HINDSIGHT_DOC_DIRS` | unset | Colon-separated directories whose `README.md`, `CLAUDE.md`, `AGENTS.md`, `docs/**/*.md` are indexed too (up to 4 levels deep; `SKILL.md` files included). |
 | `HINDSIGHT_NOTE_DIRS` | unset | Colon-separated directories whose every `.md` file is indexed (type `note`: research notes, a wiki; hidden directories are skipped). |
