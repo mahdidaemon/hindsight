@@ -4,7 +4,7 @@
 
 **Local session memory and self-improving rules for coding agents. Search past sessions and stop repeating corrections.**
 
-[![CI](https://github.com/emoubarak/hindsight/actions/workflows/ci.yml/badge.svg)](https://github.com/emoubarak/hindsight/actions/workflows/ci.yml)
+[![CI](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml/badge.svg)](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-3a9bff)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-30d158)
