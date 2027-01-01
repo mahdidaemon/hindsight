@@ -4,7 +4,7 @@
 
 # hindsight
 
-**Local, zero-dependency cross-session search for coding agents. Query past sessions, memories, notes and docs on demand across Antigravity (`agy`), OpenCode, Codex, Pi and Claude Code.**
+**Search your Claude Code, Codex, OpenCode, Pi and Antigravity (`agy`) session history from one local CLI that your agents can use too. Past sessions, memories, notes and docs, with no dependencies.**
 
 [![CI](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml/badge.svg)](https://github.com/mahdidaemon/hindsight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3a9bff)](LICENSE)
